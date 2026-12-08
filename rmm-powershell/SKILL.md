@@ -129,29 +129,16 @@ catch {
 - Do not call Write-Output or Write-LogInfo inside a function whose return value you use, because the message becomes part of the returned data. Return the data, and log in the caller.
 - Pass -Depth 10 (or more) to ConvertTo-Json for nested objects. The default depth of 2 silently flattens deeper objects into type names.
 - The closing delimiter of a here-string must be at the very start of its line, with nothing before it. An indented closing delimiter is a parse error.
-- When calling a static member or reading an enum value with the double colon, write the full namespace-qualified .NET type name inside the brackets, never the short type accelerator. The name must contain at least one dot. Some chat interfaces delete a single-word type literal followed by a colon (see Display Artefacts below), so a short name can reach the user as a broken script. Casts and parameter types that are not followed by a colon, such as int or string in front of a variable, are not affected and can stay short.
+- When calling a static member or reading an enum value with the double colon, write the full namespace-qualified .NET type name inside the brackets, never the short type accelerator, so the name always contains a dot. Some chat interfaces, including Microsoft 365 Copilot, delete a single-word type literal followed by a colon when they display code. Casts and parameter types that are not followed by a colon can stay short.
 
 ```text
 Short name         Use instead
 string             System.String
 int                System.Int32
-long               System.Int64
-bool               System.Boolean
-double             System.Double
 datetime           System.DateTime
-timespan           System.TimeSpan
-guid               System.Guid
 math               System.Math
-convert            System.Convert
-environment        System.Environment
 regex              System.Text.RegularExpressions.Regex
-ipaddress          System.Net.IPAddress
-uri                System.Uri
-version            System.Version
-char               System.Char
-Net.*              System.Net.*
-IO.*               System.IO.*
-Text.Encoding      System.Text.Encoding
+Net.* and IO.*     System.Net.* and System.IO.*
 ```
 
 For example:
@@ -166,18 +153,7 @@ $Rounded = [System.Math]::Round(1.5)
 
 ## Source Integrity (PowerShell)
 
-Apply the general rules in CORE-CONVENTIONS.md, plus the PowerShell-specific checks below.
-
-### Display Artefacts
-
-Some agent environments show these reference files, and files that users upload, with a backslash inserted before square brackets, most often before the closing bracket of a type literal. Chat interfaces can then alter that escaped text again when they display it. In one observed case, an escaped string type literal followed by a double colon was displayed as a single colon, which broke the script.
-
-Microsoft 365 Copilot also deletes a single-word type literal followed by a colon from its chat display, whatever the model writes and however it is instructed. A short string or math type literal before a double colon reaches the user as a lone colon and a method name. Type names that contain a dot, such as System.String, are displayed intact. This is why the coding standards require full type names for static calls.
-
-- Real PowerShell never has a backslash directly before the opening or closing bracket of a type literal or attribute. If you see one in a reference or an uploaded file, it is a display artefact. Do not reproduce it.
-- Every double colon must come immediately after a closing square bracket, with the full namespace-qualified type name inside the brackets (for example System.String, System.Int32 or System.Security.Principal.WindowsIdentity). A double colon, or a colon directly before a method name, with no type literal in front of it means the type literal has been lost.
-- Comments start with a plain hash character, and block comments use the angle-bracket and hash pair.
-- Keep legitimate backslashes in paths, account names and regular expressions. For example, these are correct as written:
+Apply the rules in CORE-CONVENTIONS.md. In PowerShell, legitimate backslashes appear in paths, account names and regular expressions, and are correct as written:
 
 ```powershell
 $AgentPath = 'C:\ProgramData\NinjaRMMAgent'
@@ -185,77 +161,13 @@ $SystemAccount = 'NT AUTHORITY\SYSTEM'
 $Domain, $UserName = $AccountName.Split('\', 2)
 ```
 
-Before presenting a script, read through every type literal, attribute and static call against these rules, even when a validation tool has passed.
-
-### Validating PowerShell
-
-Use the first option that is available:
-
-1. A terminal with Windows PowerShell (powershell.exe) or PowerShell 7 (pwsh): parse the script file. This reports syntax errors only, so it does not replace the 5.1 feature list above, because a PowerShell 7 parser accepts 7-only syntax.
-2. A bash sandbox without PowerShell: run the static scan below. It finds escaped brackets and hashes, lost type literals, and short type names before a double colon, which are the faults that display layers introduce. It is not a full parser, so report "static scan only" in the deployment summary.
-3. No tools: carry out the read-through above and report that no validation tool was available.
-
-When you can create files, write the script to a .ps1 file, validate that file, and give the user the file as well as showing the script inline. A downloaded file does not pass through the chat display, so it is the authoritative copy.
-
-Parse a script file with PowerShell:
+When Windows PowerShell (powershell.exe) or PowerShell 7 (pwsh) is available, parse the script file before presenting it. This reports syntax errors only. A PowerShell 7 parser accepts 7-only syntax, so it does not replace the 5.1 baseline list above.
 
 ```powershell
 $Tokens = $null
 $ParseErrors = $null
 [System.Management.Automation.Language.Parser]::ParseFile('C:\Temp\Script.ps1', [ref]$Tokens, [ref]$ParseErrors) | Out-Null
 $ParseErrors | ForEach-Object { $_.ToString() }
-```
-
-Static scan in bash, for a sandbox without PowerShell. It avoids square brackets, backslashes and hashes in its own source, so the same display artefacts cannot corrupt it. Review each hit, because a regular expression in the script may legitimately contain an escaped bracket.
-
-```bash
-awk '
-function report(msg) { print FILENAME ":" FNR ": " msg ": " line; bad = 1 }
-BEGIN { bs = sprintf("%c", 92); ob = sprintf("%c", 91); cb = sprintf("%c", 93); hs = sprintf("%c", 35); bad = 0 }
-{
-    line = $0
-    if (index(line, bs ob)) report("backslash before an opening bracket")
-    if (index(line, bs cb)) report("backslash before a closing bracket")
-    if (index(line, bs hs)) report("backslash before a hash")
-    n = length(line)
-    for (i = 1; i != n + 1; i++) {
-        if (substr(line, i, 1) != ":") continue
-        before = (i == 1) ? " " : substr(line, i - 1, 1)
-        if (substr(line, i, 2) == "::") {
-            if (before != cb) report("double colon without a type literal before it")
-            else {
-                depth = 0
-                start = 0
-                for (k = i - 1; k != 0; k--) {
-                    c = substr(line, k, 1)
-                    if (c == cb) depth++
-                    if (c == ob) {
-                        depth--
-                        if (depth == 0) { start = k; break }
-                    }
-                }
-                name = substr(line, start + 1, i - start - 2)
-                if (start != 0 && index(name, ".") == 0) report("short type name before a double colon; use the full .NET type name")
-            }
-            i++
-            continue
-        }
-        after = substr(line, i + 1, 1)
-        if (index(" (,=!", before)) {
-            if (after != tolower(after)) report("colon before a method name; type literal missing")
-        }
-    }
-}
-END { exit bad }
-' Script.ps1
-```
-
-When no full parse was possible, include this check in the deployment summary so that the operator can parse the script on Windows before pasting it into the RMM console. It reads the script from the clipboard:
-
-```powershell
-$ParseErrors = $null
-[void][System.Management.Automation.Language.Parser]::ParseInput((Get-Clipboard -Raw), [ref]$null, [ref]$ParseErrors)
-if ($ParseErrors) { $ParseErrors | ForEach-Object { "Line $($_.Extent.StartLineNumber): $($_.Message)" } } else { 'No syntax errors.' }
 ```
 
 ## Common Mistakes (PowerShell)
@@ -268,8 +180,7 @@ if ($ParseErrors) { $ParseErrors | ForEach-Object { "Line $($_.Extent.StartLineN
 6. Ignoring LASTEXITCODE after running an executable.
 7. Leaving out context validation, so a script configured with the wrong run-as setting fails silently.
 8. Calling ConvertTo-Json on nested objects without -Depth.
-9. Reproducing a display artefact: a backslash before a type-literal bracket, or a static call whose type literal has been lost.
-10. Using a short type accelerator such as string, int or math for a static call. Use the full .NET type name (see Coding Standards).
+9. Using a short type accelerator such as string, int or math for a static call. Use the full .NET type name (see Coding Standards).
 
 ## Example
 

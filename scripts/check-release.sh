@@ -268,10 +268,10 @@ else
 fi
 
 # --- Check 8: Static scan of PowerShell blocks ------------------------------------
-# Same scan the PowerShell skill gives agents without a PowerShell parser: escaped
-# brackets or hashes, static calls whose type literal is missing, and short type
-# names before a double colon (Copilot's display deletes those). It needs only
-# awk, so it runs even where pwsh is not installed.
+# Keeps the skill's own PowerShell examples free of escaped brackets or hashes,
+# static calls whose type literal is missing, and short type names before a double
+# colon (some chat displays delete those). It needs only awk, so it runs even
+# where pwsh is not installed.
 echo "Scanning PowerShell blocks for lost, escaped or short type literals..."
 
 shopt -s nullglob
