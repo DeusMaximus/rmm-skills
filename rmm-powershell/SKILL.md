@@ -86,7 +86,7 @@ Behaviour in 5.1 that catches people out:
 - Web requests: call Invoke-WebRequest with -UseBasicParsing every time, because without it the cmdlet depends on the Internet Explorer engine and fails on machines where Internet Explorer has never been run. Before any HTTPS request, enable TLS 1.2, because older systems default to protocols that most servers reject:
 
 ```powershell
-[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12
 ```
 
 - File encoding: Out-File and the redirection operator write UTF-16 LE, Set-Content writes the system ANSI code page, and the UTF8 encoding option writes a byte-order mark. Always pass -Encoding explicitly, and choose the value the consumer of the file expects.
@@ -129,6 +129,40 @@ catch {
 - Do not call Write-Output or Write-LogInfo inside a function whose return value you use, because the message becomes part of the returned data. Return the data, and log in the caller.
 - Pass -Depth 10 (or more) to ConvertTo-Json for nested objects. The default depth of 2 silently flattens deeper objects into type names.
 - The closing delimiter of a here-string must be at the very start of its line, with nothing before it. An indented closing delimiter is a parse error.
+- When calling a static member or reading an enum value with the double colon, write the full namespace-qualified .NET type name inside the brackets, never the short type accelerator. The name must contain at least one dot. Some chat interfaces delete a single-word type literal followed by a colon (see Display Artefacts below), so a short name can reach the user as a broken script. Casts and parameter types that are not followed by a colon, such as int or string in front of a variable, are not affected and can stay short.
+
+```text
+Short name         Use instead
+string             System.String
+int                System.Int32
+long               System.Int64
+bool               System.Boolean
+double             System.Double
+datetime           System.DateTime
+timespan           System.TimeSpan
+guid               System.Guid
+math               System.Math
+convert            System.Convert
+environment        System.Environment
+regex              System.Text.RegularExpressions.Regex
+ipaddress          System.Net.IPAddress
+uri                System.Uri
+version            System.Version
+char               System.Char
+Net.*              System.Net.*
+IO.*               System.IO.*
+Text.Encoding      System.Text.Encoding
+```
+
+For example:
+
+```powershell
+$CleanupValue = $env:cleanupThreshold
+if ([System.String]::IsNullOrWhiteSpace($CleanupValue)) {
+    $CleanupValue = '10'
+}
+$Rounded = [System.Math]::Round(1.5)
+```
 
 ## Source Integrity (PowerShell)
 
@@ -138,8 +172,10 @@ Apply the general rules in CORE-CONVENTIONS.md, plus the PowerShell-specific che
 
 Some agent environments show these reference files, and files that users upload, with a backslash inserted before square brackets, most often before the closing bracket of a type literal. Chat interfaces can then alter that escaped text again when they display it. In one observed case, an escaped string type literal followed by a double colon was displayed as a single colon, which broke the script.
 
+Microsoft 365 Copilot also deletes a single-word type literal followed by a colon from its chat display, whatever the model writes and however it is instructed. A short string or math type literal before a double colon reaches the user as a lone colon and a method name. Type names that contain a dot, such as System.String, are displayed intact. This is why the coding standards require full type names for static calls.
+
 - Real PowerShell never has a backslash directly before the opening or closing bracket of a type literal or attribute. If you see one in a reference or an uploaded file, it is a display artefact. Do not reproduce it.
-- Every double colon must come immediately after a closing square bracket, with the complete type name inside the brackets (for example string, int or System.Security.Principal.WindowsIdentity). A double colon, or a colon directly before a method name, with no type literal in front of it means the type literal has been lost.
+- Every double colon must come immediately after a closing square bracket, with the full namespace-qualified type name inside the brackets (for example System.String, System.Int32 or System.Security.Principal.WindowsIdentity). A double colon, or a colon directly before a method name, with no type literal in front of it means the type literal has been lost.
 - Comments start with a plain hash character, and block comments use the angle-bracket and hash pair.
 - Keep legitimate backslashes in paths, account names and regular expressions. For example, these are correct as written:
 
@@ -156,7 +192,7 @@ Before presenting a script, read through every type literal, attribute and stati
 Use the first option that is available:
 
 1. A terminal with Windows PowerShell (powershell.exe) or PowerShell 7 (pwsh): parse the script file. This reports syntax errors only, so it does not replace the 5.1 feature list above, because a PowerShell 7 parser accepts 7-only syntax.
-2. A bash sandbox without PowerShell: run the static scan below. It finds escaped brackets and hashes, and lost type literals, which are the faults that display layers introduce. It is not a full parser, so report "static scan only" in the deployment summary.
+2. A bash sandbox without PowerShell: run the static scan below. It finds escaped brackets and hashes, lost type literals, and short type names before a double colon, which are the faults that display layers introduce. It is not a full parser, so report "static scan only" in the deployment summary.
 3. No tools: carry out the read-through above and report that no validation tool was available.
 
 When you can create files, write the script to a .ps1 file, validate that file, and give the user the file as well as showing the script inline. A downloaded file does not pass through the chat display, so it is the authoritative copy.
@@ -187,6 +223,20 @@ BEGIN { bs = sprintf("%c", 92); ob = sprintf("%c", 91); cb = sprintf("%c", 93); 
         before = (i == 1) ? " " : substr(line, i - 1, 1)
         if (substr(line, i, 2) == "::") {
             if (before != cb) report("double colon without a type literal before it")
+            else {
+                depth = 0
+                start = 0
+                for (k = i - 1; k != 0; k--) {
+                    c = substr(line, k, 1)
+                    if (c == cb) depth++
+                    if (c == ob) {
+                        depth--
+                        if (depth == 0) { start = k; break }
+                    }
+                }
+                name = substr(line, start + 1, i - start - 2)
+                if (start != 0 && index(name, ".") == 0) report("short type name before a double colon; use the full .NET type name")
+            }
             i++
             continue
         }
@@ -219,6 +269,7 @@ if ($ParseErrors) { $ParseErrors | ForEach-Object { "Line $($_.Extent.StartLineN
 7. Leaving out context validation, so a script configured with the wrong run-as setting fails silently.
 8. Calling ConvertTo-Json on nested objects without -Depth.
 9. Reproducing a display artefact: a backslash before a type-literal bracket, or a static call whose type literal has been lost.
+10. Using a short type accelerator such as string, int or math for a static call. Use the full .NET type name (see Coding Standards).
 
 ## Example
 

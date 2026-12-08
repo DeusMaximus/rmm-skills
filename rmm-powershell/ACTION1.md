@@ -76,7 +76,7 @@ Work out the value first, then set it, so that the logic stays readable and test
 
 ```powershell
 $SystemDrive = Get-PSDrive -Name $env:SystemDrive.Substring(0, 1)
-$FreeGB = [math]::Round($SystemDrive.Free / 1GB, 1)
+$FreeGB = [System.Math]::Round($SystemDrive.Free / 1GB, 1)
 
 if ($FreeGB -lt 5) { $DriveStatus = 'Low' } else { $DriveStatus = 'Normal' }
 

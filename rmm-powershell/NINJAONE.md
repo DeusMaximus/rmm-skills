@@ -59,7 +59,7 @@ if (-not [System.Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) {
 
 # --- Validate script variables ---
 $MissingVariables = @()
-if ([string]::IsNullOrWhiteSpace($env:targetPath)) { $MissingVariables += 'targetPath' }
+if ([System.String]::IsNullOrWhiteSpace($env:targetPath)) { $MissingVariables += 'targetPath' }
 
 if ($MissingVariables.Count -gt 0) {
     Write-LogError "Missing required script variable(s): $($MissingVariables -join ', ')"
@@ -164,7 +164,7 @@ Checkbox         "true" or "false"                     compare with -eq 'true'
 Date             ISO 8601, time zeroed                 parse with RoundtripKind (below)
 Date and Time    ISO 8601, may include an offset       parse with RoundtripKind (below)
 Dropdown         the selected option's text            use directly
-IP Address       for example "192.168.1.1"             validate with [ipaddress]::TryParse
+IP Address       for example "192.168.1.1"             validate with [System.Net.IPAddress]::TryParse
 ```
 
 Checkbox values are strings, so any non-empty value, including "false", is truthy. Always compare the text:
@@ -177,8 +177,8 @@ Validate all required variables together, then convert optional ones only when t
 
 ```powershell
 $MissingVariables = @()
-if ([string]::IsNullOrWhiteSpace($env:serverName)) { $MissingVariables += 'serverName' }
-if ([string]::IsNullOrWhiteSpace($env:targetPath)) { $MissingVariables += 'targetPath' }
+if ([System.String]::IsNullOrWhiteSpace($env:serverName)) { $MissingVariables += 'serverName' }
+if ([System.String]::IsNullOrWhiteSpace($env:targetPath)) { $MissingVariables += 'targetPath' }
 
 if ($MissingVariables.Count -gt 0) {
     Write-LogError "Missing required script variable(s): $($MissingVariables -join ', ')"
@@ -186,8 +186,8 @@ if ($MissingVariables.Count -gt 0) {
 }
 
 $Port = 443
-if (-not [string]::IsNullOrWhiteSpace($env:portNumber)) {
-    if (-not [int]::TryParse($env:portNumber, [ref]$Port)) {
+if (-not [System.String]::IsNullOrWhiteSpace($env:portNumber)) {
+    if (-not [System.Int32]::TryParse($env:portNumber, [ref]$Port)) {
         Write-LogError "portNumber must be a whole number, not '$($env:portNumber)'."
         exit 1
     }
@@ -197,7 +197,7 @@ if (-not [string]::IsNullOrWhiteSpace($env:portNumber)) {
 Date values can include fractional seconds and a time-zone offset, for example 2024-01-15T00:00:00.000+00:00. Parse them with RoundtripKind so that the offset is not lost:
 
 ```powershell
-$StartDate = [datetime]::Parse($env:startDate, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind)
+$StartDate = [System.DateTime]::Parse($env:startDate, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind)
 ```
 
 ## Defined Parameters
@@ -214,7 +214,7 @@ param(
     [int]$Port = 443
 )
 
-if ([string]::IsNullOrWhiteSpace($ServerName)) {
+if ([System.String]::IsNullOrWhiteSpace($ServerName)) {
     Write-Error -Message 'ServerName parameter is required.' -ErrorAction Continue
     exit 1
 }
@@ -241,7 +241,7 @@ NINJA_AGENT_PASSWORD              Agent password for session-key authentication.
 
 ```powershell
 $Organisation = $env:NINJA_ORGANIZATION_NAME
-if ([string]::IsNullOrWhiteSpace($Organisation)) { $Organisation = 'unknown organisation' }
+if ([System.String]::IsNullOrWhiteSpace($Organisation)) { $Organisation = 'unknown organisation' }
 Write-Output "[INFO] Organisation: $Organisation"
 ```
 

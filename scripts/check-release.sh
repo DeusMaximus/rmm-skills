@@ -269,9 +269,10 @@ fi
 
 # --- Check 8: Static scan of PowerShell blocks ------------------------------------
 # Same scan the PowerShell skill gives agents without a PowerShell parser: escaped
-# brackets or hashes, and static calls whose type literal is missing. It needs only
+# brackets or hashes, static calls whose type literal is missing, and short type
+# names before a double colon (Copilot's display deletes those). It needs only
 # awk, so it runs even where pwsh is not installed.
-echo "Scanning PowerShell blocks for lost or escaped type literals..."
+echo "Scanning PowerShell blocks for lost, escaped or short type literals..."
 
 shopt -s nullglob
 scan_blocks=("$block_dir"/*.ps1)
@@ -291,6 +292,20 @@ if (( ${#scan_blocks[@]} > 0 )); then
                 before = (i == 1) ? " " : substr(line, i - 1, 1)
                 if (substr(line, i, 2) == "::") {
                     if (before != cb) report("double colon without a type literal before it")
+                    else {
+                        depth = 0
+                        start = 0
+                        for (k = i - 1; k != 0; k--) {
+                            c = substr(line, k, 1)
+                            if (c == cb) depth++
+                            if (c == ob) {
+                                depth--
+                                if (depth == 0) { start = k; break }
+                            }
+                        }
+                        name = substr(line, start + 1, i - start - 2)
+                        if (start != 0 && index(name, ".") == 0) report("short type name before a double colon; use the full .NET type name")
+                    }
                     i++
                     continue
                 }
@@ -302,7 +317,7 @@ if (( ${#scan_blocks[@]} > 0 )); then
         }
         END { exit bad }
     ' "${scan_blocks[@]}" 2>&1); then
-        pass "No lost or escaped type literals in PowerShell blocks"
+        pass "No lost, escaped or short type literals in PowerShell blocks"
     else
         while IFS= read -r issue; do fail "${issue#"$block_dir"/}"; done <<< "$scan_output"
     fi
