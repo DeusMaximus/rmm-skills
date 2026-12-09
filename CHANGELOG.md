@@ -26,6 +26,14 @@ Restructure for progressive loading and for compatibility with skill importers t
 - Restored the checkbox custom-field note (raw 1/0 without `-Type 'Checkbox'`) that was lost in 1.3.0.
 - macOS: the DNS-flush translation used `sudo`, contradicting the no-sudo rule. The "good" example compared with `-eq` against possibly non-numeric output.
 - Linux: replaced the "good" example that appended to `/etc/resolv.conf` (unsafe on systemd-resolved systems) with a distro-aware chrony example.
+- Fixes from PR review:
+  - PowerShell: date script variables are parsed as `DateTimeOffset`, because `DateTime.Parse` with RoundtripKind converts an offset value to local time. The "good" example passes `-ErrorAction Stop` so cmdlet failures reach `catch`. Tag checks are case-sensitive.
+  - Tag pattern (all platforms): assign the completion tag before removing the approval tag, so a failed tag change is retried instead of losing the completion state.
+  - Linux: HTML escape uses sed, because quoted pattern-substitution replacements keep their quotes in bash 4.0–4.2, and now encodes apostrophes (also added on macOS). Installed-package check uses the `dpkg-query` status, so removed packages with leftover config are not reported as installed. RHEL-family detection falls back to yum. The security-update row lists security-suite upgrades only. Integer variables are forced to base 10 (`08` is not octal). The crontab and macOS `defaults read` examples report real failures instead of treating them as "not set". The getopts addition says to drop the matching script-variable check.
+  - Routing: a request naming another RMM reads the NinjaOne template for structure only and says no platform-specific guidance applies.
+  - CORE-CONVENTIONS: possible escape artefacts in uploaded files are pointed out to the user, not removed silently, and shell escapes are listed as legitimate.
+  - Action1 custom attribute limit corrected to 30. WYSIWYG allowlist includes the Charts.css custom properties the chart examples use. README no longer says sudo is never used on macOS (root scripts may use sudo -u).
+  - `scripts/check-release.sh`: closing fences must be bare, fence language identifiers are trimmed, tables without leading pipes are caught, and the type-literal scan skips single-quoted strings and comments.
 - Markdown defects that importers mangle: fences glued to headings/paragraphs, a fence nested in a list item, untagged fences, inline code in headings, and a broken code span containing a backtick.
 
 ### Added

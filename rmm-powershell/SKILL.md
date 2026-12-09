@@ -35,7 +35,7 @@ If it is unclear whether the script is for RMM deployment, ask before applying t
 Always read:
 
 - CORE-CONVENTIONS.md, which covers unattended execution, security, validation, idempotency, exit codes, output, source integrity and the response structure.
-- The RMM file: NINJAONE.md by default, or ACTION1.md when the user names Action1. Each contains the script templates for that RMM.
+- The RMM file: NINJAONE.md when the user names NinjaOne or no RMM, or ACTION1.md when the user names Action1. Each contains the script templates for that RMM. When the user names any other RMM, read NINJAONE.md for the template structure only: leave out custom fields, tags and NinjaOne agent variables, and say in the deployment summary that this skill has no platform-specific guidance for that RMM.
 
 Read only when the task needs it:
 
@@ -197,14 +197,14 @@ $TargetPath = 'C:\Temp'
 $CutoffDate = (Get-Date).AddDays(-30)
 
 try {
-    $StaleFiles = @(Get-ChildItem -Path $TargetPath -File | Where-Object { $_.LastWriteTime -lt $CutoffDate })
+    $StaleFiles = @(Get-ChildItem -Path $TargetPath -File -ErrorAction Stop | Where-Object { $_.LastWriteTime -lt $CutoffDate })
 
     if ($StaleFiles.Count -eq 0) {
         Write-Output "No files older than 30 days in $TargetPath. No changes needed."
     }
     else {
         foreach ($File in $StaleFiles) {
-            Remove-Item -Path $File.FullName -Force
+            Remove-Item -Path $File.FullName -Force -ErrorAction Stop
             Write-Output "Removed: $($File.FullName)"
         }
         Write-Output "Removed $($StaleFiles.Count) stale file(s) from $TargetPath."

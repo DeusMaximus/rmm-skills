@@ -24,9 +24,14 @@ if [[ -z "$target_user" ]] || ! id "$target_user" >/dev/null 2>&1; then
     exit 1
 fi
 
-user_crontab="$(runuser -u "$target_user" -- crontab -l 2>/dev/null || true)"
-if [[ -z "$user_crontab" ]]; then
+if user_crontab="$(runuser -u "$target_user" -- crontab -l 2>&1)"; then
+    log_info "Read the crontab for ${target_user}."
+elif [[ "$user_crontab" == *"no crontab for"* ]]; then
+    user_crontab=""
     log_info "${target_user} has no crontab."
+else
+    log_error "Could not read the crontab for ${target_user}: ${user_crontab}"
+    exit 1
 fi
 ```
 
@@ -97,7 +102,7 @@ fi
 
 ## Template Addition: Command-Line Arguments
 
-Add a usage function and a getopts loop only when the script takes defined parameters (command-line arguments). Place them after the logging functions:
+Add a usage function and a getopts loop only when the script takes defined parameters (command-line arguments). Place them after the logging functions. When an input comes from an option, remove the matching script-variable check from the template's input validation, so the script does not require the same value twice:
 
 ```bash
 usage() {
@@ -148,7 +153,8 @@ How each variable type arrives and how to handle it:
 
 ```text
 String or Text   any text                              use directly
-Integer          digits, for example "42"              check it matches ^[0-9]+$ before arithmetic
+Integer          digits, for example "42"              check it matches ^[0-9]+$, then force base 10
+                                                       with 10# so 08 is not read as octal
 Decimal          for example "3.14"                    check the format before use
 Checkbox         "true" or "false"                     compare as a string with == "true"
 Date             ISO 8601, time zeroed                 parse with date -d if needed
@@ -188,6 +194,7 @@ if [[ ! "$port" =~ ^[0-9]+$ ]]; then
     log_error "portNumber must be a whole number, not '${port}'."
     exit 1
 fi
+port=$((10#$port))
 
 if [[ "${enableFeature:-false}" == "true" ]]; then
     log_info "Feature enabled."

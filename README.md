@@ -136,7 +136,7 @@ The core conventions (non-interactive execution, SYSTEM/root context, stdout/std
 - **NinjaOne secure fields** — Write-only for documentation fields, and readable only during automation execution, not from the web or local terminal.
 - **Linux ninjarmm-cli** — Not on the PATH. The skill uses the full path, built from the agent's data-folder variable.
 - **macOS shebang and PATH** — NinjaOne runs macOS scripts with bash regardless of the shebang, and with a minimal PATH. The templates re-run under zsh and set a full PATH.
-- **macOS run context** — The default is the logged-in user, not root — the opposite of Windows (SYSTEM) and Linux (root). Root can be requested explicitly; sudo is never used.
+- **macOS run context** — The default is the logged-in user, not root — the opposite of Windows (SYSTEM) and Linux (root). Root can be requested explicitly; sudo is never used to gain privileges (a root script may use sudo -u to run a command as the logged-in user).
 
 ## Contributing
 

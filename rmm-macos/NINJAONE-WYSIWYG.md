@@ -41,6 +41,7 @@ Spacing   margin, margin-top, margin-right, margin-bottom, margin-left,
 Borders   border-width, border-style, border-color, border-radius, border-collapse,
           border-top, border-right, border-bottom, border-left
 Text      word-break, white-space, overflow-wrap, font-family
+Charts    --size, --start, --end (Charts.css custom properties, used by the chart examples below)
 ```
 
 Removed silently: flex-wrap, gap, overflow, position, top, left, right, bottom, z-index, opacity, transform, transition, animation, float, clear, max-width, min-width, max-height, min-height, line-height, letter-spacing, text-decoration, text-transform, font-weight, font-style and list-style.
@@ -57,7 +58,7 @@ Font families are limited to serif, sans-serif, monospace, cursive, fantasy, sys
 
 ## Dynamic Values
 
-Encode every value collected from the system or supplied by a user before inserting it into HTML, so that characters such as less-than, greater-than, ampersand and double quote cannot break the markup. The encoding function for each language is in NINJAONE-CUSTOM-FIELDS.md.
+Encode every value collected from the system or supplied by a user before inserting it into HTML, so that characters such as less-than, greater-than, ampersand, double quote and apostrophe cannot break the markup. The encoding function for each language is in NINJAONE-CUSTOM-FIELDS.md.
 
 ## NinjaOne CSS Classes
 

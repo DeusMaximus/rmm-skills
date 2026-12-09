@@ -92,7 +92,7 @@ Read NINJAONE-WYSIWYG.md for the HTML and CSS that NinjaOne renders. On macOS:
 
 - Pipe the HTML to the CLI with the stdin flag. This handles large content and avoids argument-length and quoting problems.
 - Use printf rather than echo, because the zsh echo builtin interprets backslashes.
-- HTML-encode every dynamic value before inserting it.
+- HTML-encode every dynamic value before inserting it, including apostrophes so that the value is safe in any attribute.
 
 ```zsh
 html_escape() {
@@ -101,6 +101,7 @@ html_escape() {
     text="${text//</&lt;}"
     text="${text//>/&gt;}"
     text="${text//\"/&quot;}"
+    text="${text//\'/&#39;}"
     printf '%s' "$text"
 }
 

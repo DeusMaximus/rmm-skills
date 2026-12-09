@@ -63,7 +63,7 @@ catch {
 
 ## Custom Attributes
 
-Action1 provides up to 10 custom attributes per endpoint, on Windows only. They are simple string key-value pairs with no type enforcement.
+Action1 provides up to 30 custom attributes per endpoint, on Windows only. They are simple string key-value pairs with no type enforcement.
 
 - Scripts can set attributes but cannot read them. There is no command to get an attribute; read them from the Action1 console, API or reports.
 - Values are strings. Convert numbers and booleans to text before setting them.

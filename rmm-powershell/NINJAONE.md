@@ -194,10 +194,10 @@ if (-not [System.String]::IsNullOrWhiteSpace($env:portNumber)) {
 }
 ```
 
-Date values can include fractional seconds and a time-zone offset, for example 2024-01-15T00:00:00.000+00:00. Parse them with RoundtripKind so that the offset is not lost:
+Date values can include fractional seconds and a time-zone offset, for example 2024-01-15T00:00:00.000+00:00. Parse them as a DateTimeOffset so that the supplied offset is kept. Parsing them as a DateTime converts the value to the device's local time, which can change the calendar date:
 
 ```powershell
-$StartDate = [System.DateTime]::Parse($env:startDate, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind)
+$StartDate = [System.DateTimeOffset]::Parse($env:startDate, [System.Globalization.CultureInfo]::InvariantCulture)
 ```
 
 ## Defined Parameters

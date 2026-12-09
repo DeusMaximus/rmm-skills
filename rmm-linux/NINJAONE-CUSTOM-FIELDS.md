@@ -91,16 +91,11 @@ Writes over the limit are truncated or rejected. Some NinjaOne versions allow a 
 Read NINJAONE-WYSIWYG.md for the HTML and CSS that NinjaOne renders. On Linux:
 
 - Pipe the HTML to the CLI with the stdin flag. This handles large content and avoids argument-length and quoting problems.
-- HTML-encode every dynamic value before inserting it. The function below quotes each pattern and replacement, because bash 5.2 and later otherwise treat an ampersand in the replacement as the matched text.
+- HTML-encode every dynamic value before inserting it, including apostrophes so that the value is safe in any attribute. The function below uses sed rather than bash pattern substitution, because an ampersand in a substitution's replacement behaves differently across bash versions (see the bash language notes in SKILL.md).
 
 ```bash
 html_escape() {
-    local text="$1"
-    text="${text//'&'/'&amp;'}"
-    text="${text//'<'/'&lt;'}"
-    text="${text//'>'/'&gt;'}"
-    text="${text//'"'/'&quot;'}"
-    printf '%s' "$text"
+    printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g' -e "s/'/\&#39;/g"
 }
 
 host_name="$(html_escape "$(hostname)")"

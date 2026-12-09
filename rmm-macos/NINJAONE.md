@@ -28,8 +28,14 @@ if [[ -z "$console_user" || "$console_user" == "root" || "$console_user" == "log
 fi
 
 console_uid="$(id -u "$console_user")"
-user_value="$(launchctl asuser "$console_uid" sudo -u "$console_user" defaults read com.apple.screensaver askForPassword 2>/dev/null || printf 'unset')"
-log_info "askForPassword for ${console_user}: ${user_value}"
+if user_value="$(launchctl asuser "$console_uid" sudo -u "$console_user" defaults read com.apple.screensaver askForPassword 2>&1)"; then
+    log_info "askForPassword for ${console_user}: ${user_value}"
+elif [[ "$user_value" == *"does not exist"* ]]; then
+    log_info "askForPassword is not set for ${console_user}."
+else
+    log_error "Could not read askForPassword for ${console_user}: ${user_value}"
+    exit 1
+fi
 ```
 
 Running a command with su and a login shell for the user is an alternative when the command does not need the user's GUI session.

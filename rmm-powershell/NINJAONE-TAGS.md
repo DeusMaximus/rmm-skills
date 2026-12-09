@@ -26,19 +26,19 @@ Remove-NinjaTag -Name 'Development'
 
 ## Pattern
 
-Read the current tags first so that the script only makes the changes it needs, wrap tag operations in try/catch, and remove temporary tags when the work is done.
+Read the current tags first so that the script only makes the changes it needs, wrap tag operations in try/catch, and remove temporary tags when the work is done. Compare tag names case-sensitively. Assign the completion tag before removing the approval tag: if either change fails, the approval tag is still present, so the next run retries the work and the tag update instead of losing the completion state. This relies on the maintenance work being idempotent (see CORE-CONVENTIONS.md).
 
 ```powershell
 try {
     $Tags = @(Get-NinjaTag)
 
-    if ($Tags -contains 'Maintenance Approved') {
+    if ($Tags -ccontains 'Maintenance Approved') {
         # Maintenance work here
 
-        Remove-NinjaTag -Name 'Maintenance Approved'
-        if ($Tags -notcontains 'Maintenance Completed') {
+        if ($Tags -cnotcontains 'Maintenance Completed') {
             Set-NinjaTag -Name 'Maintenance Completed'
         }
+        Remove-NinjaTag -Name 'Maintenance Approved'
         Write-Output '[INFO] Maintenance completed and tags updated.'
     }
     else {

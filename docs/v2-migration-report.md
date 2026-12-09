@@ -51,7 +51,7 @@ Rewritten: all three `SKILL.md`, `README.md`, `CLAUDE.md`, `scripts/check-releas
 ## Conflicts Resolved
 
 1. **Script variable types.** Integer and Decimal were said to "arrive as numeric types", but casting empty strings was also listed as a common mistake. Environment variables are always strings, so the skills now say so and require validation before conversion.
-2. **Date variables.** The type table gave plain ISO 8601, while a common mistake mentioned fractional seconds and an offset, and the PowerShell table suggested a plain datetime cast. Unified on "ISO 8601, may include an offset". PowerShell parses with RoundtripKind and the invariant culture; Linux uses GNU date with an empty-value guard.
+2. **Date variables.** The type table gave plain ISO 8601, while a common mistake mentioned fractional seconds and an offset, and the PowerShell table suggested a plain datetime cast. Unified on "ISO 8601, may include an offset". PowerShell parses as a DateTimeOffset with the invariant culture, which keeps the supplied offset (a DateTime parse converts to local time); Linux uses GNU date with an empty-value guard.
 3. **Invoke-WebRequest.** It was on the "forbidden" list, yet the common mistakes said to always use -UseBasicParsing. It is allowed in 5.1; always pass -UseBasicParsing, and avoid the parameters that only exist in PowerShell 6 and 7.
 4. **Select-Object -Skip and -SkipLast.** Wrongly listed as 6+ only. Both exist in 5.1 (checked against Microsoft Learn). Removed from the list.
 5. **CmdletBinding "on every script".** This contradicted the Action1 exception. Now NinjaOne only.
@@ -83,7 +83,7 @@ Default contexts (Windows SYSTEM, macOS user, Linux root), the Action1 CmdletBin
 ## Items Requiring Human Review
 
 1. **Secure field length.** Is 200 the fixed limit, or is it configurable up to 10,000 in current NinjaOne? The skills say "200 unless the field is known to allow more".
-2. **Bold in WYSIWYG.** The examples use the b element, which is not on the published allowlist. The skills now say to check that it renders.
+2. **Bold in WYSIWYG.** The examples use the b element, which is not on the published allowlist. The skills now say to check that it renders. Likewise, the chart examples need the Charts.css custom properties (--size, --start, --end), which the 1.x reference used but did not list as allowed; they are now on the allowlist. Confirm the charts render.
 3. **CLI checkbox values.** The skills tell Claude to check the raw format on a test device. If you know what ninjarmm-cli returns for checkbox fields on macOS and Linux, state it.
 4. **Action1 on macOS and Linux.** No platform-specific behaviour is documented. The templates are defensive, NinjaOne-style ones. Add any known quirks.
 5. **Action1 run context.** The template assumes SYSTEM, as 1.x did. Confirm whether Action1 offers a user context.

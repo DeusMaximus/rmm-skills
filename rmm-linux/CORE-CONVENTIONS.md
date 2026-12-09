@@ -88,8 +88,9 @@ Reference files may reach you through a conversion layer that escapes Markdown c
 
 - Put generated source in fenced code blocks with a language identifier. Never put executable code in inline code formatting.
 - Never Markdown-escape source code. Do not add a backslash before square brackets, hash characters, underscores, asterisks, angle brackets, pipes or backticks.
-- If an example in these references, or a file the user uploads, shows a backslash before one of those characters, and the context is not a string, regular expression, path or account name, treat it as a display artefact. Remove the backslash in your output rather than copying it.
-- Keep legitimate backslashes: Windows paths, DOMAIN-backslash-user account names, regular expressions, escape sequences inside strings, and shell line continuations.
+- If an example in these references shows a backslash before one of those characters, and the context is not a string, regular expression, path or account name, treat it as a display artefact. Remove the backslash in your output rather than copying it.
+- If a file the user uploads appears to contain such backslashes, do not remove them silently. They may be display artefacts, but they may also be legitimate shell escapes. Point them out and ask the user to check the original file.
+- Keep legitimate backslashes: Windows paths, DOMAIN-backslash-user account names, regular expressions, escape sequences inside strings, shell line continuations, and shell escapes of special characters, such as the backslash before the semicolon that ends a find -exec command.
 
 ## Delivering the Script
 

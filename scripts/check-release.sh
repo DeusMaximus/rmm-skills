@@ -137,6 +137,7 @@ for platform in "${PLATFORMS[@]}"; do
                 if (line ~ /\$/)                   report("dollar sign outside a fenced block")
                 if (line ~ /<[A-Za-z\/!]/)         report("HTML tag outside a fenced block")
                 if (line ~ /^[ \t]*\|/)            report("Markdown table (use bullets or a text block)")
+                else if (line ~ /^[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)+\|?[ \t]*$/) report("Markdown table delimiter row (use bullets or a text block)")
                 prev = line
             }
             END { if (in_fence) print name ":" fence_start ": unclosed code fence" }
@@ -162,7 +163,8 @@ escape_output="$WORK_DIR/escapes.txt"
 for platform in "${PLATFORMS[@]}"; do
     for path in "$REPO_ROOT/rmm-$platform"/*.md; do
         awk -v name="rmm-$platform/$(basename "$path")" '
-            /^```/ { in_fence = !in_fence; next }
+            !in_fence && /^```/ { in_fence = 1; next }
+            in_fence && /^```[ \t]*$/ { in_fence = 0; next }
             in_fence && /\\[][#_*<>|`]/ { print name ":" FNR ": " $0 }
         ' "$path" >> "$escape_output"
     done
@@ -184,6 +186,7 @@ for platform in "${PLATFORMS[@]}"; do
         awk -v prefix="$block_dir/rmm-${platform}__$(basename "$path" .md)" '
             /^```/ && !in_fence {
                 lang = substr($0, 4)
+                gsub(/[ \t]/, "", lang)
                 ext = ""
                 if (lang == "powershell") ext = "ps1"
                 else if (lang == "bash") ext = "sh"
@@ -192,7 +195,7 @@ for platform in "${PLATFORMS[@]}"; do
                 out = (ext == "") ? "" : prefix "__L" FNR "." ext
                 next
             }
-            /^```/ && in_fence { in_fence = 0; if (out != "") close(out); out = ""; next }
+            /^```[ \t]*$/ && in_fence { in_fence = 0; if (out != "") close(out); out = ""; next }
             in_fence && out != "" { print > out }
         ' "$path"
     done
@@ -270,8 +273,10 @@ fi
 # --- Check 8: Static scan of PowerShell blocks ------------------------------------
 # Keeps the skill's own PowerShell examples free of escaped brackets or hashes,
 # static calls whose type literal is missing, and short type names before a double
-# colon (some chat displays delete those). It needs only awk, so it runs even
-# where pwsh is not installed.
+# colon (some chat displays delete those). Single-quoted strings and comments are
+# skipped, so literals such as an IPv6 address are not flagged; double-quoted
+# strings are scanned because they can contain subexpressions. It needs only awk,
+# so it runs even where pwsh is not installed.
 echo "Scanning PowerShell blocks for lost, escaped or short type literals..."
 
 shopt -s nullglob
@@ -280,15 +285,22 @@ shopt -u nullglob
 if (( ${#scan_blocks[@]} > 0 )); then
     if scan_output=$(awk '
         function report(msg) { print FILENAME ":" FNR ": " msg ": " line; bad = 1 }
-        BEGIN { bs = sprintf("%c", 92); ob = sprintf("%c", 91); cb = sprintf("%c", 93); hs = sprintf("%c", 35); bad = 0 }
+        BEGIN { bs = sprintf("%c", 92); ob = sprintf("%c", 91); cb = sprintf("%c", 93); hs = sprintf("%c", 35); sq = sprintf("%c", 39); dq = sprintf("%c", 34); bad = 0 }
         {
             line = $0
             if (index(line, bs ob)) report("backslash before an opening bracket")
             if (index(line, bs cb)) report("backslash before a closing bracket")
             if (index(line, bs hs)) report("backslash before a hash")
             n = length(line)
+            insq = 0
+            indq = 0
             for (i = 1; i != n + 1; i++) {
-                if (substr(line, i, 1) != ":") continue
+                c = substr(line, i, 1)
+                if (insq) { if (c == sq) insq = 0; continue }
+                if (c == sq && !indq) { insq = 1; continue }
+                if (c == dq) { indq = !indq; continue }
+                if (c == hs && !indq) break
+                if (c != ":") continue
                 before = (i == 1) ? " " : substr(line, i - 1, 1)
                 if (substr(line, i, 2) == "::") {
                     if (before != cb) report("double colon without a type literal before it")

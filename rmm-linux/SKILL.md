@@ -35,7 +35,7 @@ If it is unclear whether the script is for RMM deployment, ask before applying t
 Always read:
 
 - CORE-CONVENTIONS.md, which covers unattended execution, security, validation, idempotency, exit codes, output, source integrity and the response structure.
-- The RMM file: NINJAONE.md by default, or ACTION1.md when the user names Action1. Each contains the script templates for that RMM.
+- The RMM file: NINJAONE.md when the user names NinjaOne or no RMM, or ACTION1.md when the user names Action1. Each contains the script templates for that RMM. When the user names any other RMM, read NINJAONE.md for the template structure only: leave out custom fields, tags and NinjaOne agent variables, and say in the deployment summary that this skill has no platform-specific guidance for that RMM.
 
 Read only when the task needs it:
 
@@ -66,7 +66,7 @@ Do not read references that the task does not need.
 - Use bash features for clarity and safety: double square-bracket tests, double-parenthesis arithmetic, arrays and parameter expansion.
 - Do not use zsh, ksh or other shell-specific syntax.
 - Avoid features newer than bash 4.0 unless the target distributions are known to have them.
-- In bash 5.2 and later, an ampersand in the replacement part of a pattern substitution inserts the matched text. Quote the pattern and the replacement to make them literal; the HTML-escape function in NINJAONE-CUSTOM-FIELDS.md does this.
+- In bash 5.2 and later, an ampersand in the replacement part of a pattern substitution inserts the matched text. Quoting the replacement makes it literal in 4.3 and later, but bash 4.0 to 4.2 keep the quote characters in the result. When a replacement must contain an ampersand, use sed instead; the HTML-escape function in NINJAONE-CUSTOM-FIELDS.md does this.
 
 ## Distribution Awareness
 
@@ -76,8 +76,10 @@ Commands differ between distribution families:
 Task                Debian / Ubuntu                          RHEL / Rocky / Alma
 Install a package   apt-get install -y <pkg>                 dnf install -y <pkg> (yum on older releases)
 Refresh and update  apt-get update && apt-get upgrade -y     dnf upgrade -y
-Package installed?  dpkg -s <pkg>                            rpm -q <pkg>
-Security updates    apt-get -s upgrade                       dnf updateinfo list sec
+Package installed?  dpkg-query -W -f='${Status}' <pkg>       rpm -q <pkg>
+                    ends in "ok installed"
+Security updates    apt-get -s dist-upgrade |                dnf updateinfo list sec
+                      grep '^Inst' | grep -i security
 Firewall            ufw                                      firewalld (firewall-cmd)
 Services            systemctl                                systemctl
 ```
@@ -98,7 +100,13 @@ distro_family="${ID_LIKE:-$ID}"
 
 case " ${ID} ${distro_family} " in
     *" debian "*|*" ubuntu "*) package_manager="apt" ;;
-    *" rhel "*|*" fedora "*|*" centos "*) package_manager="dnf" ;;
+    *" rhel "*|*" fedora "*|*" centos "*)
+        if command -v dnf >/dev/null 2>&1; then
+            package_manager="dnf"
+        else
+            package_manager="yum"
+        fi
+        ;;
     *)
         log_error "Unsupported distribution: ${PRETTY_NAME:-$ID}"
         exit 1
@@ -174,7 +182,7 @@ Good: the body of a root script built from the NINJAONE.md template, using the d
 ```bash
 if [[ "$package_manager" == "apt" ]]; then
     service_name="chrony"
-    if dpkg -s chrony >/dev/null 2>&1; then
+    if [[ "$(dpkg-query -W -f='${Status}' chrony 2>/dev/null)" == *"ok installed" ]]; then
         log_info "chrony is already installed."
     else
         export DEBIAN_FRONTEND=noninteractive
@@ -187,7 +195,7 @@ else
     if rpm -q chrony >/dev/null 2>&1; then
         log_info "chrony is already installed."
     else
-        dnf install -y -q chrony
+        "$package_manager" install -y -q chrony
         log_info "chrony installed."
     fi
 fi
