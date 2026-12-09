@@ -22,7 +22,7 @@ Restructure for progressive loading and for compatibility with skill importers t
 - PowerShell templates: `Write-Error` under `$ErrorActionPreference = 'Stop'` throws, so the following `exit 1` never ran and custom exit codes were lost. Errors are now written with `-ErrorAction Continue` (via `Write-LogError`) before `exit`.
 - PowerShell: `Select-Object -Skip`/`-SkipLast` were wrongly listed as PowerShell 6+ only; both exist in 5.1. The forbidden list now covers other real 6/7-only features.
 - PowerShell: contradiction between "avoid Invoke-WebRequest" and "always use -UseBasicParsing" resolved; added TLS 1.2 enablement, explicit `-Encoding`, and `$LASTEXITCODE` checks for native commands.
-- Script variables: Integer/Decimal were described as arriving as numeric types; environment variables are always strings. Date guidance unified on ISO 8601 with optional offset, parsed with RoundtripKind.
+- Script variables: Integer/Decimal were described as arriving as numeric types; environment variables are always strings. Date guidance unified on ISO 8601 with optional offset, parsed as `DateTimeOffset` on Windows.
 - Restored the checkbox custom-field note (raw 1/0 without `-Type 'Checkbox'`) that was lost in 1.3.0.
 - macOS: the DNS-flush translation used `sudo`, contradicting the no-sudo rule. The "good" example compared with `-eq` against possibly non-numeric output.
 - Linux: replaced the "good" example that appended to `/etc/resolv.conf` (unsafe on systemd-resolved systems) with a distro-aware chrony example.

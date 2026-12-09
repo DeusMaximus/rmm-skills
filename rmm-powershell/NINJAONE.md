@@ -161,8 +161,8 @@ String or Text   any text                              use directly
 Integer          digits, for example "42"              validate, then convert with [int]
 Decimal          for example "3.14"                    validate, then convert with [decimal]
 Checkbox         "true" or "false"                     compare with -eq 'true'
-Date             ISO 8601, time zeroed                 parse with RoundtripKind (below)
-Date and Time    ISO 8601, may include an offset       parse with RoundtripKind (below)
+Date             ISO 8601, time zeroed                 parse as a DateTimeOffset (below)
+Date and Time    ISO 8601, may include an offset       parse as a DateTimeOffset (below)
 Dropdown         the selected option's text            use directly
 IP Address       for example "192.168.1.1"             validate with [System.Net.IPAddress]::TryParse
 ```
@@ -249,7 +249,7 @@ Write-Output "[INFO] Organisation: $Organisation"
 
 1. Testing a checkbox variable for truthiness instead of comparing it with the text "true".
 2. Converting an optional variable without first checking that it is not empty.
-3. Parsing date variables without RoundtripKind, which can shift the time.
+3. Parsing date variables as a DateTime instead of a DateTimeOffset. A DateTime parse converts an offset value to the device's local time, which can change the calendar date.
 4. Using an unsupported special character in a script variable name or value.
 5. Running a user-context script on a server without the server guard.
 6. Expecting custom fields or tags to work in user context.
